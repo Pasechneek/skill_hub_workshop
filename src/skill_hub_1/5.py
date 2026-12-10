@@ -1,29 +1,41 @@
-from langchain_openai import ChatOpenAI
-from langchain_core.tools import tool
-from langgraph.prebuilt import create_react_agent
-from langgraph.types import interrupt, Command
-from langgraph.checkpoint.memory import InMemorySaver
+import os
 
-llm = ChatOpenAI(
-    base_url="http://localhost:8080/v1",
-    api_key="none",
-    model="local-model",
-    temperature=0.2,
-)
-checkpointer = InMemorySaver()
+PROJECT_DIR = "/home/danil/Programming/llm/my-project"  # поменяйте на свой путь
+
+def _safe_path(path: str) -> str:
+    """Приводит путь к проекту и запрещает выходить за его пределы."""
+    abs_path = os.path.realpath(os.path.join(PROJECT_DIR, path))
+    if not abs_path.startswith(os.path.realpath(PROJECT_DIR) + os.sep):
+        raise ValueError(f"Путь вне папки проекта запрещён: {path}")
+    return abs_path
+
+@tool
+def list_dir(path: str = ".") -> str:
+    """Показывает файлы и папки внутри проекта."""
+    try:
+        root = _safe_path(path)
+        entries = os.listdir(root)
+        result = []
+        for name in sorted(entries):
+            full = os.path.join(root, name)
+            prefix = "[dir] " if os.path.isdir(full) else "      "
+            result.append(prefix + name)
+        return "\n".join(result) if result else "Папка пуста."
+    except Exception as e:
+        return f"Ошибка: {e}"
 
 @tool
 def read_file(path: str) -> str:
-    """Читает содержимое файла."""
+    """Читает содержимое файла в проекте."""
     try:
-        with open(path, encoding="utf-8") as f:
+        with open(_safe_path(path), encoding="utf-8") as f:
             return f.read()
     except FileNotFoundError:
         return f"Ошибка: файл '{path}' не найден."
 
 @tool
 def write_file(path: str, content: str) -> str:
-    """Записывает текст в файл, перезаписывая содержимое."""
+    """Создаёт новый файл или полностью перезаписывает существующий."""
     answer = interrupt({
         "question": "Разрешаете запись в файл?",
         "path": path,
@@ -31,49 +43,56 @@ def write_file(path: str, content: str) -> str:
     })
     if answer != "yes":
         return f"Запись в {path} отменена."
-    with open(path, "w", encoding="utf-8") as f:
+    abs_path = _safe_path(path)
+    os.makedirs(os.path.dirname(abs_path), exist_ok=True)
+    with open(abs_path, "w", encoding="utf-8") as f:
         f.write(content)
     return f"OK: записано {path}"
 
-agent = create_react_agent(llm, [read_file, write_file], checkpointer=checkpointer)
-config = {"configurable": {"thread_id": "session-1"}}
+@tool
+def edit_file(path: str, old: str, new: str) -> str:
+    """Точечная правка: заменяет фрагмент old на new в существующем файле."""
+    answer = interrupt({
+        "question": "Разрешаете правку файла?",
+        "path": path,
+        "old": old,
+        "new": new,
+    })
+    if answer != "yes":
+        return f"Правка {path} отменена."
+    try:
+        with open(_safe_path(path), encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        return f"Ошибка: файл '{path}' не найден."
+    count = text.count(old)
+    if count == 0:
+        return f"Ошибка: фрагмент не найден в {path}. Прочитай файл и найди точный текст."
+    if count > 1:
+        return f"Ошибка: фрагмент встречается {count} раз в {path}. Укажи более длинный уникальный фрагмент."
+    with open(_safe_path(path), "w", encoding="utf-8") as f:
+        f.write(text.replace(old, new, 1))
+    return f"OK: правка применена к {path}"
 
+@tool
+def delete_file(path: str) -> str:
+    """Удаляет файл в проекте."""
+    answer = interrupt({"question": "Разрешаете удалить файл?", "path": path})
+    if answer != "yes":
+        return f"Удаление {path} отменено."
+    try:
+        os.remove(_safe_path(path))
+        return f"OK: удалён {path}"
+    except FileNotFoundError:
+        return f"Ошибка: файл '{path}' не найден."
 
-def run_agent(user_text: str) -> str:
-    """Отправляет сообщение агенту, обрабатывает паузы, возвращает финальный ответ."""
-    result = agent.invoke(
-        {"messages": [{"role": "user", "content": user_text}]},
-        config,
-    )
-    # цикл по всем прерываниям: агент может попросить разрешения несколько раз
-    while "__interrupt__" in result:
-        intr = result["__interrupt__"][0].value
-        print(f"\n[Агент просит разрешения] {intr['question']}")
-        print(f"  Файл: {intr['path']}")
-        print("  Содержимое:")
-        print(intr["content"])
-        ans = input("\nРазрешить? (yes/no): ").strip().lower()
-        result = agent.invoke(Command(resume=ans), config)
-    return result["messages"][-1].content
+tools = [list_dir, read_file, write_file, edit_file, delete_file]
 
+system_prompt = (
+    f"Ты — агент-программист. Папка проекта: {PROJECT_DIR}. "
+    "Сначала изучай структуру проекта через list_dir и читай нужные файлы, "
+    "потом вноси правки через edit_file (предпочтительно) или write_file "
+    "(только для новых файлов). Всегда объясняй, что и зачем ты меняешь."
+)
 
-# --- основной цикл диалога ---
-print("Агент готов. Пустой ввод или 'exit' — выход.")
-
-first = True
-while True:
-    if first:
-        user = input("\nВы: ")
-        first = False
-    else:
-        user = input("\nЕсть ещё замечания? (текст замечания / нет): ")
-
-    if user.strip().lower() in ("нет", "no", ""):
-        print("Завершаем. Пока!")
-        break
-    if user.strip().lower() in ("exit", "quit"):
-        break
-
-    print("\n>>> Агент думает (на CPU это может занять несколько минут)...")
-    reply = run_agent(user)
-    print(f"\nАгент: {reply}")
+agent = create_react_agent(llm, tools, checkpointer=checkpointer, prompt=system_prompt)

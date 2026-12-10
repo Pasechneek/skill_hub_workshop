@@ -11,10 +11,14 @@ sudo apt install llama.cpp-tools
 # Запуск LLM сервера
 
 ## Сборка llama
+Сборка llama под использование GPU и CUDA оправдалась - задачи стали выполняться в разы быстрее. 
 ```bash
 cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc
 cmake --build build --config Release -j
 ```
+
+
+
 
 ## Запуск llama сервера 
 
@@ -22,16 +26,28 @@ cmake --build build --config Release -j
 llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -ngl 99 -c 4096 
 ```
 
+
+
+### Другой вариант
+
 ```bash
-./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen4-HOPE-P62.5-4.0BPW.gguf --ple /path/to/Qwen4-35B-A3B-engram-Q8_0.gguf_file -ngl all --cpu-moe --moe-cache-mib 2304 --moe-cache-cpu-share 0.5 -c 24576 -b 128 -ub 128 -np 1 --load-mode mmap --lazy-mode on
-```
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen4-HOPE-P62.5-4.0BPW.gguf --ple /home/danil/Programming/llm/llama.cpp/models/Qwen4-35B-A3B-engram-Q8_0.gguf_file -ngl 99 --cpu-moe --moe-cache-mib 512 --host 0.0.0.0 --port 8080 -c 4096
 
+--lazy-mode on
+
+
+--moe-cache-mib 2304 --moe-cache-cpu-share 0.5 -c 24576 -b 128 -ub 128 -np 1 --load-mode mmap 
+```
+Итог: не хватило мощностей... В частности, RAM + проблемы с драйверами... 
+
+
+
+### Другой вариант
 
 ```bash
-./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen4-HOPE-P62.5-4.0BPW.gguf --ple /path/to/Qwen4-35B-A3B-engram-Q8_0.gguf_file -ngl all --cpu-moe --moe-cache-mib 2304 --moe-cache-cpu-share 0.5 -c 24576 -b 128 -ub 128 -np 1 --load-mode mmap --lazy-mode on
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/qwen2.5-coder-14b-instruct-q4_k_m.gguf -ngl 22 --host 0.0.0.0 --port 8080 -c 5000 -n 4000
 ```
-
-
+Итог: работает.
 
 
 
@@ -41,16 +57,14 @@ llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen2.5-7B-Instruct
 
 # Мои модели
 
-Qwen4-HOPE-P62.5-4.0BPW.gguf - 24 млрд.
+qwen2.5-coder-14b-instruct-q4_k_m.gguf 
 
 
-Qwen2.5-7B-Instruct-Q4_K_M.gguf   - 7 миллиардов
+Qwen4-HOPE-P62.5-4.0BPW.gguf - 24 млрд. --- не хватает выч. мощностей. 
 
 
+Qwen2.5-7B-Instruct-Q4_K_M.gguf   - 7 миллиардов параметров. Работает, на процессоре - медленно, на GPU - быстрее. При работе с файлами допускает ошибки.  
 
-
-llama-3-8b-Q4_K_M.gguf -- нет в списке
-ggml-vocab-qwen35.gguf  -- может не подойти...
 
 
 -rw-rw-r-- 1 danil danil  4825676 Dec  8 23:41 ggml-vocab-aquila.gguf
@@ -109,7 +123,6 @@ ggml-vocab-qwen35.gguf  -- может не подойти...
 # Запуск llm-агента 
 
 ```bash
-
 source .venv/bin/activate
 ```
 
