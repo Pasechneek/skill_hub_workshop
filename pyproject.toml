@@ -12,6 +12,7 @@ dependencies = [
     "langchain-core>=1.9.2",
     "langchain-openai>=1.8.8",
     "langgraph>=1.2.25",
+    "python-dotenv>=1.2.4",
     "selenium>=4.54.0",
 ]
 

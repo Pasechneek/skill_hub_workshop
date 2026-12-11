@@ -1,5 +1,6 @@
 
 # Установка
+Наиболее простой вариант установить llama в Linux - через пакетный менеджер.
 ```bash
 sudo snap install llama
 ```
@@ -7,6 +8,7 @@ sudo snap install llama
 ```bash
 sudo apt install llama.cpp-tools
 ```
+Итог, llama работает (возможно, не самая свежая версия) но использует CPU
 
 # Запуск LLM сервера
 
@@ -17,18 +19,18 @@ cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc
 cmake --build build --config Release -j
 ```
 
-
-
+------------------------------------------------------------------------------------
 
 ## Запуск llama сервера 
 
+### Вариант 1
 ```bash
-llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -ngl 99 -c 4096 
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen2.5-7B-Instruct-Q4_K_M.gguf --host 0.0.0.0 --port 8080 -ngl 99 -c 5000 
 ```
 
 
 
-### Другой вариант
+### Вариант 2
 
 ```bash
 ./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen4-HOPE-P62.5-4.0BPW.gguf --ple /home/danil/Programming/llm/llama.cpp/models/Qwen4-35B-A3B-engram-Q8_0.gguf_file -ngl 99 --cpu-moe --moe-cache-mib 512 --host 0.0.0.0 --port 8080 -c 4096
@@ -38,21 +40,41 @@ llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen2.5-7B-Instruct
 
 --moe-cache-mib 2304 --moe-cache-cpu-share 0.5 -c 24576 -b 128 -ub 128 -np 1 --load-mode mmap 
 ```
-Итог: не хватило мощностей... В частности, RAM + проблемы с драйверами... 
+Итог: не хватило мощностей... Особенно RAM. + Возникли проблемы с драйверами... 
 
 
 
-### Другой вариант
+### Вариант 3
 
 ```bash
-./llama-server -m /home/danil/Programming/llm/llama.cpp/models/qwen2.5-coder-14b-instruct-q4_k_m.gguf -ngl 22 --host 0.0.0.0 --port 8080 -c 5000 -n 4000
-```
-Итог: работает.
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/qwen2.5-coder-14b-instruct-q4_k_m.gguf -ngl 22 --host 0.0.0.0 --port 8080 -c 5000 
 
+-n 4000
+```
+Итог: Модель работает, но не способна изменять файлы.
+
+
+
+
+### Вариант 4
+
+```bash
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen3-14B-sk-it.Q4_K_M.gguf -ngl 16 --host 0.0.0.0 --port 8080 -c 4096 --grammar-file ru_en.gbnf  
+```
+Итог: модель способна менять файлы, но работает на словацком языке
+
+
+
+### Вариант 4
+ggml-vocab-deepseek-coder.gguf
+
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/ggml-vocab-deepseek-coder.gguf --host 0.0.0.0 --port 8080 -ngl 99 -c 5000 
 
 
 ## Ключи
 --gpu-layers 1    (видимо устаревший ключ, т.к. можно использовать ngl. Параметр устанавливается от 0 до 99 )
+--grammar-file ru_en.gbnf    
+--grammar 'root ::= char+ "\n" char ::= [а-яА-Яa-zA-Z0-9 ]+ "\n"'
 
 
 # Мои модели
@@ -137,3 +159,13 @@ uv run python3 src/skill_hub_1/4.py
 ```bash
 python3 src/skill_hub_1/currate.py
 ```
+
+
+
+# Вопросы 
+1. Нужно ли компилировать llama.cpp под конкретную модель? 
+2. Где лучше хранить модели? 
+3. Что означают маркировки у файлов, как их отличать? 
+
+
+# Выводы 
