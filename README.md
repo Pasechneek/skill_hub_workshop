@@ -68,9 +68,14 @@ cmake --build build --config Release -j
 
 
 ### Вариант 5
-ggml-vocab-deepseek-coder.gguf
+> Модель: Qwen3-14B-Claude-4.5-Opus-Distill.q4_k_m.gguf
+```bash
+./llama-server -m /home/danil/Programming/llm/llama.cpp/models/Qwen3-14B-Claude-4.5-Opus-Distill.q4_k_m.gguf --host 0.0.0.0 --port 8080 -ngl 20 -c 4096 
+```
 
-./llama-server -m /home/danil/Programming/llm/llama.cpp/models/ggml-vocab-deepseek-coder.gguf --host 0.0.0.0 --port 8080 -ngl 99 -c 5000 
+
+
+
 
 
 ## Ключи
@@ -81,7 +86,7 @@ ggml-vocab-deepseek-coder.gguf
 
 
 
-# Запуск llm-агента 
+# Запуск ИИ-агента 
 
 ```bash
 source .venv/bin/activate
@@ -108,3 +113,4 @@ python3 src/skill_hub_1/currate.py
 
 
 # Выводы 
+1. 
