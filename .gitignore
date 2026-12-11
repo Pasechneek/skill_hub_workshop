@@ -13,3 +13,5 @@ wheels/
 data/
 prompt.md
 test.txt
+/.idea/.gitignore
+/.gigaide/gigaide.properties
